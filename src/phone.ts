@@ -11,7 +11,10 @@ export interface ParsedDzPhone {
   whatsapp: string;
   /** E.164 format (e.g. "+213770526454" or preserved foreign code). */
   e164: string;
-  /** Mobile carrier inferred from the first subscriber digit (5=Ooredoo, 6=Mobilis, 7=Djezzy). */
+  /**
+   * Best-effort mobile carrier heuristic from initial prefix (5=Ooredoo, 6=Mobilis, 7=Djezzy).
+   * Display hint only; do not rely on it for billing or regulatory routing.
+   */
   carrier: DzCarrier | null;
   /** Masked representation safe for logs (e.g. "2137****54"). */
   masked: string;
