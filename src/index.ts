@@ -1,3 +1,4 @@
+export { toAsciiDigits } from './digits';
 export {
   maskPhone,
   parseDzPhone,

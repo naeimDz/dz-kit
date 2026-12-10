@@ -1,3 +1,5 @@
+import { toAsciiDigits } from './digits';
+
 export type DzCarrier = 'Mobilis' | 'Djezzy' | 'Ooredoo';
 
 export interface ParsedDzPhone {
@@ -22,20 +24,20 @@ const CARRIER_BY_PREFIX: Record<string, DzCarrier> = {
 };
 
 export function maskPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
+  const digits = toAsciiDigits(phone).replace(/\D/g, '');
   if (digits.length < 6) return '***';
   return `${digits.slice(0, 4)}****${digits.slice(-2)}`;
 }
 
 /**
- * Parses and normalizes Algerian mobile numbers (05/06/07) across local, +213, 00213,
- * and common double-zero mistakes (+213 0770...).
+ * Parses and normalizes Algerian mobile numbers (05/06/07) across ASCII and Arabic-Indic
+ * numerals, local, +213, 00213, and common double-zero inputs (+213 0770...).
  *
  * Explicitly avoids corrupting foreign international numbers (+33..., 0033...) by never
  * prepending 213 when an explicit non-DZ international prefix is present.
  */
 export function parseDzPhone(raw: unknown): ParsedDzPhone {
-  const trimmed = String(raw ?? '').trim();
+  const trimmed = toAsciiDigits(String(raw ?? '')).trim();
   if (!trimmed) {
     return { valid: false, local: '', whatsapp: '', e164: '', carrier: null, masked: '***' };
   }

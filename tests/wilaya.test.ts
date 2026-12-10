@@ -15,8 +15,16 @@ describe('wilaya helpers', () => {
 
   it('resolves codes, Arabic names, French names, and numbered labels', () => {
     expect(findWilaya('16- الجزائر العاصمة')?.code).toBe(16);
+    expect(findWilaya('16 الجزائر')?.code).toBe(16);
+    expect(findWilaya('١٦ - الجزائر')?.code).toBe(16);
+    expect(findWilaya('١٦ الجزائر')?.code).toBe(16);
     expect(findWilaya('06')?.nameFr).toBe('Béjaïa');
     expect(findWilaya('Bejaia')?.code).toBe(6);
+    expect(findWilaya('Algiers')?.code).toBe(16);
+    expect(findWilaya("M’Sila")?.code).toBe(28);
+    expect(findWilaya('Msila')?.code).toBe(28);
+    expect(findWilaya('Tizi-Ouzou')?.code).toBe(15);
+    expect(findWilaya('El-Oued')?.code).toBe(39);
     expect(findWilaya('الجزائر')?.code).toBe(16);
     expect(findWilaya('قسنطينة')?.code).toBe(25);
     expect(getWilayaByCode(43)?.nameFr).toBe('Mila');
@@ -24,7 +32,9 @@ describe('wilaya helpers', () => {
 
   it('normalizes routing keys cleanly and preserves unknown branch strings', () => {
     expect(normalizeWilayaKey('16- الجزائر العاصمة')).toBe('16');
-    expect(normalizeWilayaKey('Alger')).toBe('16');
+    expect(normalizeWilayaKey('١٦ - الجزائر')).toBe('16');
+    expect(normalizeWilayaKey('Algiers')).toBe('16');
+    expect(normalizeWilayaKey('Tizi-Ouzou')).toBe('15');
     expect(normalizeWilayaKey('الفرع الوطني')).toBe('الفرع الوطني');
   });
 });

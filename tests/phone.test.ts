@@ -32,6 +32,30 @@ describe('parseDzPhone', () => {
     expect(parseDzPhone('2130770526454').valid).toBe(true);
   });
 
+  it('parses Arabic-Indic and Persian digits typed on Arabic mobile keyboards', () => {
+    expect(parseDzPhone('٠٧٧٠٥٢٦٤٥٤')).toEqual({
+      valid: true,
+      local: '0770526454',
+      whatsapp: '213770526454',
+      e164: '+213770526454',
+      carrier: 'Djezzy',
+      masked: '2137****54',
+    });
+
+    expect(parseDzPhone('+٢١٣ ٠٦٦١ ٥٥ ٤٤ ٣٣')).toMatchObject({
+      valid: true,
+      local: '0661554433',
+      whatsapp: '213661554433',
+      carrier: 'Mobilis',
+    });
+
+    expect(parseDzPhone('۰۵۵۰۱۲۳۴۵۶')).toMatchObject({
+      valid: true,
+      local: '0550123456',
+      carrier: 'Ooredoo',
+    });
+  });
+
   it('preserves explicit foreign numbers without prepending 213', () => {
     const fr = parseDzPhone('+33 6 12 34 56 78');
     expect(fr.valid).toBe(false);

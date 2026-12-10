@@ -3,18 +3,26 @@ import { centimeToDinar, dinarToCentime, formatDzd } from '../src/currency';
 import { sanitizeSpreadsheetCell } from '../src/sheet';
 
 describe('currency and spreadsheet helpers', () => {
-  it('converts between dinars and centimes accurately', () => {
+  it('converts between dinars and centimes accurately without floating-point drift', () => {
     expect(dinarToCentime(30000)).toBe(3000000);
+    expect(dinarToCentime(1.005)).toBe(101);
+    expect(dinarToCentime(-1.005)).toBe(-101);
+    expect(dinarToCentime(0.145)).toBe(15);
+    expect(Object.is(dinarToCentime(-0.001), 0)).toBe(true);
+    expect(dinarToCentime(1e-7)).toBe(0);
     expect(centimeToDinar(2000000)).toBe(20000);
+    expect(centimeToDinar(101)).toBe(1.01);
     expect(() => dinarToCentime(Number.NaN)).toThrow(RangeError);
   });
 
-  it('formats DZD in Arabic and French locales', () => {
+  it('formats DZD in Arabic and French locales without negative zero', () => {
     expect(formatDzd(30000, 'ar-DZ')).toContain('دج');
     expect(formatDzd(30000, 'fr-DZ')).toContain('DA');
+    expect(formatDzd(-0.4, 'fr-DZ')).toBe('0 DA');
+    expect(formatDzd(-0.4, 'ar-DZ')).toBe('0 دج');
   });
 
-  it('neutralizes spreadsheet formula injection triggers', () => {
+  it('neutralizes spreadsheet formula injection triggers for CSV/USER_ENTERED exports', () => {
     expect(sanitizeSpreadsheetCell('=1+1')).toBe("'=1+1");
     expect(sanitizeSpreadsheetCell('+cmd|"/C calc"!A0')).toBe("'+cmd|\"/C calc\"!A0");
     expect(sanitizeSpreadsheetCell('-2+3')).toBe("'-2+3");

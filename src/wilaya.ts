@@ -1,3 +1,5 @@
+import { toAsciiDigits } from './digits';
+
 export interface Wilaya {
   code: number;
   nameAr: string;
@@ -65,10 +67,24 @@ export const WILAYAS: readonly Wilaya[] = [
   { code: 58, nameAr: 'المنيعة', nameFr: 'El Meniaa' },
 ] as const;
 
-function stripLatinDiacritics(input: string): string {
+const LATIN_ALIAS_TO_CODE: Record<string, number> = {
+  algiers: 16,
+  alger: 16,
+  tamanghasset: 11,
+  boumerdes: 35,
+  elmenia: 58,
+  elmeniaa: 58,
+  elmghair: 57,
+  elmeghaier: 57,
+  inzzam: 54,
+};
+
+function normalizeLatinKey(input: string): string {
   return input
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’‘ʼ`\-–—_.,]/g, '')
+    .replace(/\s+/g, '')
     .toLowerCase()
     .trim();
 }
@@ -78,6 +94,7 @@ function normalizeArabicText(input: string): string {
     .replace(/[أإآ]/g, 'ا')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')
+    .replace(/[-–—_.,]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -87,29 +104,35 @@ export function getWilayaByCode(code: number): Wilaya | undefined {
 }
 
 /**
- * Resolves inputs like "16 - الجزائر العاصمة", "16", "Alger", "الجزائر", or "Bejaia"
- * to a canonical Wilaya record.
+ * Resolves inputs across Arabic-Indic or ASCII digits, codes with or without separators
+ * ("16 - الجزائر", "١٦ الجزائر", "16"), French/English variants ("Algiers", "Tizi-Ouzou",
+ * "M’Sila", "Msila", "El-Oued"), and Arabic names.
  */
 export function findWilaya(input: unknown): Wilaya | undefined {
-  const raw = String(input ?? '').trim();
+  const raw = toAsciiDigits(String(input ?? '')).trim();
   if (!raw) return undefined;
 
-  const codeMatch = raw.match(/^\s*0*(\d{1,2})(?:\s*[-–:.]|\s*$)/);
-  if (codeMatch) {
+  const codeMatch = raw.match(/^\s*0*(\d{1,2})(?:\s*[-–:.]\s*|\s+|$)/);
+  if (codeMatch?.[1]) {
     const code = Number(codeMatch[1]);
     const match = getWilayaByCode(code);
     if (match) return match;
   }
 
-  const cleaned = raw.replace(/^\s*\d+\s*[-–:.]\s*/, '').trim();
-  const latinTarget = stripLatinDiacritics(cleaned);
+  const cleaned = raw.replace(/^\s*\d+\s*(?:[-–:.]\s*|\s+)/, '').trim();
+  const latinCompact = normalizeLatinKey(cleaned);
   const arabicTarget = normalizeArabicText(cleaned);
 
+  const aliasCode = LATIN_ALIAS_TO_CODE[latinCompact];
+  if (aliasCode !== undefined) {
+    return getWilayaByCode(aliasCode);
+  }
+
   return WILAYAS.find((w) => {
-    const fr = stripLatinDiacritics(w.nameFr);
+    const frCompact = normalizeLatinKey(w.nameFr);
     const ar = normalizeArabicText(w.nameAr);
     return (
-      fr === latinTarget ||
+      frCompact === latinCompact ||
       ar === arabicTarget ||
       (w.code === 16 && arabicTarget === 'الجزائر')
     );
@@ -119,8 +142,8 @@ export function findWilaya(input: unknown): Wilaya | undefined {
 export function normalizeWilayaKey(input: unknown): string {
   const found = findWilaya(input);
   if (found) return String(found.code);
-  const raw = String(input ?? '').trim();
-  const idMatch = raw.match(/^\s*(\d+)/);
+  const raw = toAsciiDigits(String(input ?? '')).trim();
+  const idMatch = raw.match(/^\s*0*(\d+)/);
   if (idMatch?.[1]) return idMatch[1];
-  return raw.replace(/^\s*\d+\s*-\s*/, '').trim();
+  return raw.replace(/^\s*\d+\s*[-–:.]?\s*/, '').trim();
 }
